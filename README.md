@@ -22,7 +22,7 @@ The **[user guide](docs/user-guide/README.md)** covers all of it, with screensho
 
 ## What's next
 
-- **Releases:** a signed, notarised macOS app and a Windows installer (Linux has an AppImage).
+- **Releases:** a signed, notarised macOS app on the releases page (it can be made, below) and a Windows installer (Linux has an AppImage).
 - **Testing:** everyday use on Linux, Bluetooth MIDI there, and testers on other machines and devices.
 
 **The project format is stable:** songs record their format version, and a saved song using every feature is tested on every build, so songs saved by 1.0 keep opening ([format](docs/project-format.md)).
@@ -56,6 +56,7 @@ cmake --build --preset vs2022-release --target Purrlude
 ```
 
 The app is in `build/Purrlude_artefacts/Release`: `Purrlude.app` on macOS, `Purrlude.exe` on Windows and `Purrlude` on Linux. On Windows and Linux it needs the files built next to it (libraries, `verovio/`, `soundfonts/`, `licenses/`), so copy or move the whole folder. To package it:
+- **macOS disk image:** `tools/packaging/make_mac_dmg.sh build/Purrlude_artefacts/Release out`. It signs the app with your Developer ID certificate, then has Apple notarise the DMG and staples the ticket to it. Save notarytool credentials first (`xcrun notarytool store-credentials purrlude-notary --apple-id <Apple ID> --team-id <team>`, with an app-specific password), or set `PURRLUDE_NOTARIZE=0` to only sign.
 - **Windows installer:** `python tools/packaging/make_windows_installer.py build/Purrlude_artefacts/Release out/`. It needs Pillow and Inno Setup 6.
 - **Linux AppImage:** `tools/packaging/make_appimage.sh build/Purrlude_artefacts/Release out`. The `appimage` workflow runs this on Ubuntu 22.04, so the AppImage works on older distributions.
 
