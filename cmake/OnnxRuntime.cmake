@@ -1,14 +1,19 @@
 # Polyphonic audio -> MIDI: Spotify's basic-pitch model (Apache 2.0) run by ONNX Runtime (MIT).
 #
-# ONNX Runtime's prebuilt release for this platform is downloaded at configure time,
-# checksum-verified, linked as a shared library and copied next to the app. The model
+# ONNX Runtime's prebuilt library for this platform is downloaded at configure time from its
+# NuGet package, checksum-verified, linked as a shared library and copied next to the app. The model
 # (230 KB) is compiled in. Where there's no prebuilt release (e.g. Intel Macs), Purrlude
 # builds without it and polyphonic conversion isn't offered (PURRLUDE_HAS_ONNXRUNTIME=0).
 #
 # Uses purrlude_download from SoundFonts.cmake.
 
+# From NuGet, not GitHub: Microsoft took github.com/microsoft/onnxruntime down, its release
+# downloads included, around 2026-11-17 ("while we investigate malicious content"; no
+# ONNX Runtime release was reported tampered with). The NuGet package holds the same release's
+# libraries (signed by Microsoft on macOS, with the same install name and SONAME) and headers.
+# Its SHA-256 is pinned like every other download.
 set(ONNXRUNTIME_VERSION 1.30.0)
-set(ONNXRUNTIME_URL https://github.com/microsoft/onnxruntime/releases/download/v${ONNXRUNTIME_VERSION})
+set(ONNXRUNTIME_NUGET_SHA256 30df119bd9164eaa187666d93147448fdd4a9a1a3caf83f1505daf7af2d1c5d2)
 
 # On Windows x64, ONNX Runtime's DirectML build (MIT, from NuGet; it lags the plain releases)
 # runs the separation model on the GPU. DirectML itself isn't bundled: it's proprietary, and
@@ -28,32 +33,46 @@ endif()
 string(TOLOWER "${purrlude_arch}" purrlude_arch)
 unset(ONNXRUNTIME_PACKAGE)
 
+# ONNXRUNTIME_RID: the package's runtimes/<rid>/native folder. ONNXRUNTIME_LIBRARY_FILE is the
+# library's file in it, ONNXRUNTIME_LIBRARY_NAME the name it's copied under (its install name or
+# SONAME, which the app looks for).
+set(ONNXRUNTIME_DIRECTML OFF)
+
 if(APPLE AND purrlude_arch STREQUAL "arm64")
-    set(ONNXRUNTIME_PACKAGE onnxruntime-osx-arm64-${ONNXRUNTIME_VERSION}.tgz)
-    set(ONNXRUNTIME_SHA256 6ebb5062a934537c352937821f9fe9718e7de1a2db1122a93dd363ffd53a7012)
+    set(ONNXRUNTIME_RID osx-arm64)
+    set(ONNXRUNTIME_LIBRARY_FILE libonnxruntime.dylib)
     set(ONNXRUNTIME_LIBRARY_NAME libonnxruntime.1.dylib)   # its install name: @rpath/libonnxruntime.1.dylib
 elseif(WIN32 AND purrlude_arch MATCHES "^(x64|amd64|x86_64)$" AND PURRLUDE_DIRECTML)
     set(ONNXRUNTIME_PACKAGE microsoft.ml.onnxruntime.directml.${ONNXRUNTIME_DML_VERSION}.zip)
     set(ONNXRUNTIME_PACKAGE_URL https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.directml/${ONNXRUNTIME_DML_VERSION}/microsoft.ml.onnxruntime.directml.${ONNXRUNTIME_DML_VERSION}.nupkg)
     set(ONNXRUNTIME_SHA256 57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681)
+    set(ONNXRUNTIME_RID win-x64)
+    set(ONNXRUNTIME_LIBRARY_FILE onnxruntime.dll)
     set(ONNXRUNTIME_LIBRARY_NAME onnxruntime.dll)
-    set(ONNXRUNTIME_NUGET ON)
+    set(ONNXRUNTIME_DIRECTML ON)
 elseif(WIN32 AND purrlude_arch MATCHES "^(x64|amd64|x86_64)$")
-    set(ONNXRUNTIME_PACKAGE onnxruntime-win-x64-${ONNXRUNTIME_VERSION}.zip)
-    set(ONNXRUNTIME_SHA256 c6ba983baf5681af108599675d2a89c2d145512d02de28aed0bff177cd0ba949)
+    set(ONNXRUNTIME_RID win-x64)
+    set(ONNXRUNTIME_LIBRARY_FILE onnxruntime.dll)
     set(ONNXRUNTIME_LIBRARY_NAME onnxruntime.dll)
 elseif(WIN32 AND purrlude_arch MATCHES "^(arm64|aarch64)$")
-    set(ONNXRUNTIME_PACKAGE onnxruntime-win-arm64-${ONNXRUNTIME_VERSION}.zip)
-    set(ONNXRUNTIME_SHA256 e53db8a50b23ae35be901cc93428baf997dc8d420333b097b2eae53d3ea9f2d3)
+    set(ONNXRUNTIME_RID win-arm64)
+    set(ONNXRUNTIME_LIBRARY_FILE onnxruntime.dll)
     set(ONNXRUNTIME_LIBRARY_NAME onnxruntime.dll)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND purrlude_arch MATCHES "^(x86_64|amd64)$")
-    set(ONNXRUNTIME_PACKAGE onnxruntime-linux-x64-${ONNXRUNTIME_VERSION}.tgz)
-    set(ONNXRUNTIME_SHA256 a5ed5a3cac51fbb2e90da632ae43d19212faaa20e76484e62bcb7c23ddb3b3fd)
+    set(ONNXRUNTIME_RID linux-x64)
+    set(ONNXRUNTIME_LIBRARY_FILE libonnxruntime.so)
     set(ONNXRUNTIME_LIBRARY_NAME libonnxruntime.so.1)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND purrlude_arch MATCHES "^(aarch64|arm64)$")
-    set(ONNXRUNTIME_PACKAGE onnxruntime-linux-aarch64-${ONNXRUNTIME_VERSION}.tgz)
-    set(ONNXRUNTIME_SHA256 e16a27a8ed330bbc698df7330b0cf56e722f354e3bcc92118682c74ef3c3e3da)
+    set(ONNXRUNTIME_RID linux-arm64)
+    set(ONNXRUNTIME_LIBRARY_FILE libonnxruntime.so)
     set(ONNXRUNTIME_LIBRARY_NAME libonnxruntime.so.1)
+endif()
+
+if(ONNXRUNTIME_RID AND NOT ONNXRUNTIME_PACKAGE)
+    # Saved as .zip: a .nupkg is one, and file(ARCHIVE_EXTRACT) goes by the name.
+    set(ONNXRUNTIME_PACKAGE microsoft.ml.onnxruntime.${ONNXRUNTIME_VERSION}.zip)
+    set(ONNXRUNTIME_PACKAGE_URL https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/${ONNXRUNTIME_VERSION}/microsoft.ml.onnxruntime.${ONNXRUNTIME_VERSION}.nupkg)
+    set(ONNXRUNTIME_SHA256 ${ONNXRUNTIME_NUGET_SHA256})
 endif()
 
 if(CPM_SOURCE_CACHE)
@@ -66,31 +85,20 @@ add_library(purrlude_onnxruntime INTERFACE)
 
 if(ONNXRUNTIME_PACKAGE)
     set(ONNXRUNTIME_ARCHIVE ${purrlude_ml_cache}/onnxruntime/${ONNXRUNTIME_PACKAGE})
-    if(NOT ONNXRUNTIME_PACKAGE_URL)
-        set(ONNXRUNTIME_PACKAGE_URL ${ONNXRUNTIME_URL}/${ONNXRUNTIME_PACKAGE})
-    endif()
-
     purrlude_download(${ONNXRUNTIME_PACKAGE_URL} ${ONNXRUNTIME_ARCHIVE} ${ONNXRUNTIME_SHA256})
 
-    string(REGEX REPLACE "\\.(tgz|zip)$" "" ONNXRUNTIME_DIR_NAME ${ONNXRUNTIME_PACKAGE})
+    # A NuGet package has no top folder. Only what's used is extracted (the whole package holds
+    # every platform's libraries).
+    string(REGEX REPLACE "\\.zip$" "" ONNXRUNTIME_DIR_NAME ${ONNXRUNTIME_PACKAGE})
     set(ONNXRUNTIME_DIR ${purrlude_ml_cache}/onnxruntime/${ONNXRUNTIME_DIR_NAME})
+    set(ONNXRUNTIME_INCLUDE_DIR ${ONNXRUNTIME_DIR}/build/native/include)
+    set(ONNXRUNTIME_LIB_DIR ${ONNXRUNTIME_DIR}/runtimes/${ONNXRUNTIME_RID}/native)
+    set(ONNXRUNTIME_LIBRARY ${ONNXRUNTIME_LIB_DIR}/${ONNXRUNTIME_LIBRARY_FILE})
 
-    if(ONNXRUNTIME_NUGET)
-        # A NuGet package isn't laid out like a release, and has no top folder.
-        set(ONNXRUNTIME_INCLUDE_DIR ${ONNXRUNTIME_DIR}/build/native/include)
-        set(ONNXRUNTIME_LIB_DIR ${ONNXRUNTIME_DIR}/runtimes/win-x64/native)
-        set(extract_to ${ONNXRUNTIME_DIR})
-    else()
-        set(ONNXRUNTIME_INCLUDE_DIR ${ONNXRUNTIME_DIR}/include)
-        set(ONNXRUNTIME_LIB_DIR ${ONNXRUNTIME_DIR}/lib)
-        set(extract_to ${purrlude_ml_cache}/onnxruntime)
+    if(NOT EXISTS ${ONNXRUNTIME_LIBRARY} OR NOT EXISTS ${ONNXRUNTIME_INCLUDE_DIR}/onnxruntime_cxx_api.h)
+        file(ARCHIVE_EXTRACT INPUT ${ONNXRUNTIME_ARCHIVE} DESTINATION ${ONNXRUNTIME_DIR}
+             PATTERNS build/native/include runtimes/${ONNXRUNTIME_RID}/native LICENSE ThirdPartyNotices.txt)
     endif()
-
-    if(NOT EXISTS ${ONNXRUNTIME_INCLUDE_DIR}/onnxruntime_cxx_api.h)
-        file(ARCHIVE_EXTRACT INPUT ${ONNXRUNTIME_ARCHIVE} DESTINATION ${extract_to})
-    endif()
-
-    set(ONNXRUNTIME_LIBRARY ${ONNXRUNTIME_LIB_DIR}/${ONNXRUNTIME_LIBRARY_NAME})
 
     add_library(purrlude_onnxruntime_shared SHARED IMPORTED GLOBAL)
     set_target_properties(purrlude_onnxruntime_shared PROPERTIES
@@ -105,7 +113,7 @@ if(ONNXRUNTIME_PACKAGE)
 
     target_link_libraries(purrlude_onnxruntime INTERFACE purrlude_onnxruntime_shared)
     target_compile_definitions(purrlude_onnxruntime INTERFACE PURRLUDE_HAS_ONNXRUNTIME=1
-                               PURRLUDE_HAS_DIRECTML=$<BOOL:${ONNXRUNTIME_NUGET}>)
+                               PURRLUDE_HAS_DIRECTML=$<BOOL:${ONNXRUNTIME_DIRECTML}>)
 else()
     message(WARNING "No prebuilt ONNX Runtime for ${CMAKE_SYSTEM_NAME} ${purrlude_arch}: "
                     "building without polyphonic audio-to-MIDI conversion.")
