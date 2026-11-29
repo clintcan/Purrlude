@@ -60,6 +60,18 @@ if(NOT crill_source MATCHES "Purrlude:")
     file(WRITE ${crill_wait} "${crill_patched}")
 endif()
 
+# Tracktion's bundled nanorange has a typo (x.value for x.value_) in a template GCC 15 checks
+# before it's used (-Wtemplate-body, an error), so it didn't build on Ubuntu 26.04. Fixed in place
+# when it's there; once a Tracktion upgrade fixes it, this does nothing.
+set(nanorange_header ${tracktion_engine_SOURCE_DIR}/modules/3rd_party/nanorange/nanorange.hpp)
+file(READ ${nanorange_header} nanorange_source)
+string(FIND "${nanorange_source}" "(y.value_ > x.value)" nanorange_typo)
+
+if(NOT nanorange_typo EQUAL -1)
+    string(REPLACE "(y.value_ > x.value)" "(y.value_ > x.value_)" nanorange_source "${nanorange_source}")
+    file(WRITE ${nanorange_header} "${nanorange_source}")
+endif()
+
 include(cmake/TracktionMidiOutputRouter.cmake)
 add_subdirectory(${tracktion_engine_SOURCE_DIR}/modules ${CMAKE_BINARY_DIR}/tracktion_engine)
 
