@@ -33,7 +33,7 @@ TEST_CASE ("Operations on unknown devices are reported, not fatal", "[devices][b
 
     REQUIRE (service->getDevices().empty());
 
-   #if JUCE_WINDOWS || JUCE_MAC
+   #if JUCE_WINDOWS || JUCE_MAC || JUCE_LINUX
     REQUIRE (errors.size() == 1);
    #endif
 }

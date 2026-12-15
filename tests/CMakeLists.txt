@@ -48,6 +48,7 @@ target_sources(PurrludeTests PRIVATE
     PluginTests.cpp
     CrashHandler.cpp
     $<$<PLATFORM_ID:Windows>:BleMidiGattProbe_windows.cpp>
+    $<$<PLATFORM_ID:Linux>:BleMidiServiceTests_linux.cpp>
 )
 
 # Saved songs and other test files in the source tree (tests/projects).

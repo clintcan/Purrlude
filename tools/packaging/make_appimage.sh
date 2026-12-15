@@ -54,8 +54,11 @@ cp "$root/branding/purrlude-icon-256.png" "$work/purrlude.png"
 curl_only=(libcurl libssl libcrypto libgnutls libnettle libhogweed libtasn1 libp11-kit
            libgssapi_krb5 libkrb5 libkrb5support libk5crypto libkeyutils libldap liblber libsasl2
            libssh librtmp libnghttp2 libpsl libidn2 libunistring)
+# GLib (for talking to BlueZ over D-Bus) is the system's too: a bundled one would load the
+# system's GIO modules, which are built for the system's GLib. Every desktop has it.
+glib=(libgio-2.0 libgobject-2.0 libgmodule-2.0 libglib-2.0 libmount libblkid libselinux libpcre2-8 libffi)
 excludes=()
-for name in "${curl_only[@]}"; do excludes+=(--exclude-library "$name.so*" --exclude-library "$name-*.so*"); done
+for name in "${curl_only[@]}" "${glib[@]}"; do excludes+=(--exclude-library "$name.so*" --exclude-library "$name-*.so*"); done
 
 LD_LIBRARY_PATH="$appdir/usr/bin" "$work/linuxdeploy" \
     --appdir "$appdir" \

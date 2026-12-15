@@ -111,6 +111,10 @@ target_sources(purrlude_core INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/devices/DeviceLibrary.cpp
     $<$<PLATFORM_ID:Windows>:${CMAKE_CURRENT_SOURCE_DIR}/src/devices/BleMidiService_windows.cpp>
     $<$<PLATFORM_ID:Darwin>:${CMAKE_CURRENT_SOURCE_DIR}/src/devices/BleMidiService_mac.mm>
+    $<$<PLATFORM_ID:Linux>:${CMAKE_CURRENT_SOURCE_DIR}/src/devices/BleMidiLink_linux.h>
+    $<$<PLATFORM_ID:Linux>:${CMAKE_CURRENT_SOURCE_DIR}/src/devices/BleMidiLink_linux.cpp>
+    $<$<PLATFORM_ID:Linux>:${CMAKE_CURRENT_SOURCE_DIR}/src/devices/BleMidiService_linux.h>
+    $<$<PLATFORM_ID:Linux>:${CMAKE_CURRENT_SOURCE_DIR}/src/devices/BleMidiService_linux.cpp>
     ${CMAKE_CURRENT_SOURCE_DIR}/src/model/EngineSetup.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/model/EngineSetup.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/instruments/GeneralMidi.h
@@ -292,6 +296,10 @@ endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(purrlude_core INTERFACE atomic)
+    # GLib's D-Bus client, to scan and pair through BlueZ for Bluetooth MIDI (BleMidiService_linux.cpp).
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(PURRLUDE_GIO REQUIRED IMPORTED_TARGET gio-2.0)
+    target_link_libraries(purrlude_core INTERFACE PkgConfig::PURRLUDE_GIO)
 endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")

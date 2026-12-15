@@ -76,7 +76,7 @@ MIDI learn links a knob, slider or pedal on your MIDI controller to a control in
 
 ## Bluetooth MIDI
 
-Purrlude connects to Bluetooth LE MIDI keyboards and controllers directly, on macOS 13 or later and on Windows. On Linux it can't scan for them yet: connect the device in the system's Bluetooth settings, and with BlueZ's MIDI support it appears as an ordinary MIDI port.
+Purrlude connects to Bluetooth LE MIDI keyboards and controllers directly, on macOS 13 or later, on Windows, and on Linux. Support on Linux is new.
 
 1. Turn on your keyboard's Bluetooth MIDI. Its "pairing mode" isn't needed: that's for Bluetooth audio.
 2. In the **Bluetooth MIDI** section, click **Scan**. Nearby devices appear with their signal strength.
@@ -91,9 +91,11 @@ Once connected, the keyboard plays like a wired one.
 
 **Disconnect** drops the connection for now. **Forget** disconnects and stops reconnecting automatically.
 
-On Windows, devices that need a PIN must first be paired in Windows Settings.
+On Windows, devices that need a PIN must first be paired in Windows Settings. On Linux, your desktop asks for the PIN.
 
-**Using a keyboard with more than one computer:** some keyboards (a Roland GO:KEYS, for one) remember only the last computer they paired with. If a connect fails with *the device forgot this Mac*, remove the keyboard in System Settings > Bluetooth (the ⓘ button, then **Forget This Device**) and click **Connect** again. On Windows, remove it under Settings > Bluetooth & devices.
+**On Linux, Forget also removes the pairing** from the system's Bluetooth settings. If the system has already connected to the keyboard, Purrlude takes the connection over, which takes a few seconds.
+
+**Using a keyboard with more than one computer:** some keyboards (a Roland GO:KEYS, for one) remember only the last computer they paired with. If a connect fails with *the device forgot this Mac*, remove the keyboard in System Settings > Bluetooth (the ⓘ button, then **Forget This Device**) and click **Connect** again. On Windows, remove it under Settings > Bluetooth & devices; on Linux, click **Forget**, then scan and connect again.
 
 ## Playing a keyboard's own sounds
 

@@ -160,9 +160,10 @@ bool BluetoothMidiManager::isPortOf (const juce::String& portName, const juce::S
     if (deviceName.isEmpty() || ! portName.startsWithIgnoreCase (deviceName))
         return false;
 
-    // "Piano" isn't "Piano Pro"'s, but it is "Piano (Bluetooth MIDI IN)"'s.
+    // "Piano" isn't "Piano Pro"'s, but it is "Piano (Bluetooth MIDI IN)"'s (Windows) and
+    // "Piano Bluetooth"'s (Linux's BlueZ).
     auto rest = portName.substring (deviceName.length());
-    return rest.isEmpty() || rest.startsWith (" (");
+    return rest.isEmpty() || rest.startsWith (" (") || rest == " Bluetooth";
 }
 
 void BluetoothMidiManager::connect (const juce::String& deviceId)

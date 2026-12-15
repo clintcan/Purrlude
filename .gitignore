@@ -1,4 +1,5 @@
 build/
+build-mint/
 .cpm-cache/
 .vs/
 .vscode/

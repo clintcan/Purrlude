@@ -268,6 +268,7 @@ TEST_CASE ("A Bluetooth device's MIDI ports are found by name", "[devices][ble]"
     REQUIRE (BluetoothMidiManager::isPortOf ("GO:KEYS 5 MIDI", "GO:KEYS 5 MIDI"));                          // macOS
     REQUIRE (BluetoothMidiManager::isPortOf ("GO:KEYS 5 MIDI (Bluetooth MIDI IN)", "GO:KEYS 5 MIDI"));      // Windows
     REQUIRE (BluetoothMidiManager::isPortOf ("go:keys 5 midi (Bluetooth MIDI OUT)", "GO:KEYS 5 MIDI"));
+    REQUIRE (BluetoothMidiManager::isPortOf ("GO:KEYS 5 MIDI Bluetooth", "GO:KEYS 5 MIDI"));                // Linux
     REQUIRE_FALSE (BluetoothMidiManager::isPortOf ("GO:KEYS 5 MIDI 2", "GO:KEYS 5 MIDI"));
     REQUIRE_FALSE (BluetoothMidiManager::isPortOf ("Piano Pro", "Piano"));
     REQUIRE_FALSE (BluetoothMidiManager::isPortOf ("Anything", ""));

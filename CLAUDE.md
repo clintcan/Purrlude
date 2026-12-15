@@ -2,12 +2,12 @@
 
 Purrlude is a cross-platform digital audio workstation (DAW) for composing, recording, arranging and mixing music. It aims to be **easy for beginners and deep enough for power users**: a clean default UI that hides complexity until it's needed, with full control (automation, routing, keyboard-driven workflows) available underneath.
 
-> **Status: 1.0 on macOS and Windows; Linux tried, not in everyday use** (the README says the same; keep them in step). Linux: CI, and a first real run on an Ubuntu 24.04 ARM VM (import, score, the model download, separation and playback work; no Bluetooth MIDI backend yet). Version 1.2.1 (`project()` in `CMakeLists.txt`).
+> **Status: 1.0 on macOS and Windows; Linux tried, not in everyday use** (the README says the same; keep them in step). Linux: CI, and a first real run on an Ubuntu 24.04 ARM VM (import, score, the model download, separation and playback work; the Bluetooth MIDI backend is new: it plays and records a GO:KEYS 5 on Linux Mint 22.3, x86-64). Version 1.2.1 (`project()` in `CMakeLists.txt`).
 > - **Works:** the signature features (score, audio to MIDI, separation, loops and accompaniment, devices) and recording, editing, mixing and export, in real use on macOS (Apple Silicon) and Windows.
 > - **The project format is frozen** (format 1 in 1.0; format 2 from 1.1, which added drum kits and variations; format 3 from 1.2, a track's own SoundFont; `docs/project-format.md`): every later change needs an upgrade step.
 > - **Still to do:**
 >   - prebuilt releases for macOS (a signed, notarised DMG can be made, `tools/packaging/make_mac_dmg.sh`, but none is published yet) and Windows (an installer can be made, `tools/packaging/make_windows_installer.py`, but isn't signed or published yet); Linux has an x86-64 AppImage since 1.0.1 (`appimage` workflow)
->   - everyday use on Linux, and its Bluetooth MIDI backend (BlueZ)
+>   - everyday use on Linux, and trying its Bluetooth MIDI backend with more devices
 > - **Public:** github.com/clintcan/Purrlude, AGPLv3.
 
 ## Target Platforms
@@ -337,7 +337,12 @@ Live playing: `purrlude::LiveInstrument` (`src/model/LiveInstrument.h`) puts the
   - **Connecting:** after opening the `GattSession`, the backend asks for all services, uncached, so Windows connects at once. A GO:KEYS always refuses a search for one service by UUID (`0x80070016`, "The device does not recognize the command").
   - **Encryption:** the GO:KEYS's MIDI characteristic needs an encrypted link, so it must pair. On this Windows PC's Realtek RTL8852BE adapter (`USB\VID_0BDA&PID_B85B`), pairing timed out (`AuthenticationTimeout`) with the March 2024 driver and worked with 18.4045.0.3000 (June 2026, Microsoft Update Catalog). If pairing times out, update the Bluetooth driver first.
   - **Hardware checks:** `PURRLUDE_BLE_DEVICE=GO:KEYS PURRLUDE_BLE_CHANNEL=4 PurrludeTests "Connect and exchange MIDI" -s`; `PURRLUDE_BLE_ADDRESS=<id> PurrludeTests "[gattprobe]" -s` talks GATT directly, without the backend (`PURRLUDE_BLE_LISTEN_S=60` counts packets per second for a minute).
-- Linux: BlueZ over D-Bus for discovery/pairing; BlueZ's MIDI profile exposes connected devices as ALSA sequencer ports
+- Linux (`src/devices/BleMidiService_linux.cpp`, `BleMidiLink_linux.cpp`, implemented; used with a GO:KEYS 5 on Linux Mint 22.3, BlueZ 5.72): BlueZ over D-Bus (GLib's GDBus, `gio-2.0`, the system's copy; kept out of the AppImage) scans and pairs; the MIDI connection is Purrlude's own.
+  - **Why not BlueZ's MIDI profile:** it can't read a GO:KEYS 5. The keyboard's Find Information answers give the wrong types for its MIDI service's characteristics (`fff2` for the MIDI I/O one), though their declarations are right. BlueZ 5.72 loses the characteristic ("Failed to obtain characteristic data" in its log), yet makes a port, which stays silent. The profile also hides the MIDI service from D-Bus (`bluetoothd --noplugin=midi` shows it, without the characteristic).
+  - **The link:** `BleMidiLink` is a small ATT client on an L2CAP socket (fixed channel 4; needs no root), encrypted with the keys of BlueZ's pairing. It goes by the declarations, subscribes, and publishes the device as an ALSA sequencer port, "<name> Bluetooth" (`isPortOf` matches it), both ways, so the rest of the app (and other programs) see an ordinary port. One thread per device polls the socket and ALSA. A Bank Select waits up to 20 ms for its Program Change, which must share its packet.
+  - **Connecting:** `Pair` first if it isn't paired (a device that can't pair is connected anyway). If BlueZ is connected to the device (after pairing, or by itself), `Disconnect` it and wait 5 s (`settleMs`): only one ATT channel is possible, and a second gives `EBUSY`. Then the link. Scanning pauses meanwhile. PINs are left to the desktop's Bluetooth agent. `forget` removes the pairing (`RemoveDevice`). Closing Purrlude disconnects.
+  - **Threads:** `BlueZClient` has its own thread, GLib main context and bus connection (the shared one ends the process if the bus goes away), and posts `Snapshot`s to the message thread.
+  - **Tests:** `[bluez]` runs the backend against a stand-in BlueZ on a private D-Bus (skipped without `dbus-daemon`) and a stand-in GO:KEYS on a socket pair, with answers recorded from a real one; `LinuxBleMidiOptions` points it there. Inside a Flatpak sandbox the real BlueZ isn't visible.
 
 ### Content library sourcing
 

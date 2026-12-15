@@ -1,5 +1,9 @@
 #include "BleMidiService.h"
 
+#if JUCE_LINUX
+ #include "BleMidiService_linux.h"
+#endif
+
 namespace purrlude
 {
 
@@ -32,8 +36,10 @@ std::unique_ptr<BleMidiService> BleMidiService::createForPlatform()
     return createWindowsBleMidiService();
    #elif JUCE_MAC
     return createMacBleMidiService();
+   #elif JUCE_LINUX
+    return createLinuxBleMidiService();
    #else
-    // TODO: iOS, Linux and Android backends (see CLAUDE.md, "Bluetooth MIDI backends").
+    // TODO: iOS and Android backends (see CLAUDE.md, "Bluetooth MIDI backends").
     return std::make_unique<UnavailableBleMidiService>();
    #endif
 }

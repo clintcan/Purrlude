@@ -6,7 +6,7 @@ Purrlude is a cross-platform music workstation for writing, recording, arranging
 
 <img src="docs/user-guide/images/overview.png" alt="Purrlude: the arrangement with melody, piano, bass and drum tracks, the live score with chord symbols below, and the Loops panel on the right" width="100%">
 
-> **Status: 1.0 on macOS and Windows.** Everything below works and has been used for real on macOS (Apple Silicon) and Windows. On Linux it builds, passes the tests in CI, and has been tried on Ubuntu 24.04 (ARM): importing, the score, separating instruments and playback work, but it hasn't seen everyday use, and Bluetooth MIDI isn't there yet. **Download:** a Linux AppImage (x86-64) is on the [releases page](https://github.com/clintcan/Purrlude/releases/latest); on macOS and Windows, build from source (below). The project format is frozen: songs saved by 1.0 open in every later version.
+> **Status: 1.0 on macOS and Windows.** Everything below works and has been used for real on macOS (Apple Silicon) and Windows. On Linux it builds, passes the tests in CI, and has been tried on Ubuntu 24.04 (ARM): importing, the score, separating instruments and playback work, but it hasn't seen everyday use, and its Bluetooth MIDI support is new (it works with a Roland GO:KEYS 5 on Linux Mint 22.3). **Download:** a Linux AppImage (x86-64) is on the [releases page](https://github.com/clintcan/Purrlude/releases/latest); on macOS and Windows, build from source (below). The project format is frozen: songs saved by 1.0 open in every later version.
 
 ## What it does
 
@@ -23,7 +23,7 @@ The **[user guide](docs/user-guide/README.md)** covers all of it, with screensho
 ## What's next
 
 - **Releases:** a signed, notarised macOS app on the releases page (it can be made, below) and a Windows installer (Linux has an AppImage).
-- **Testing:** everyday use on Linux, Bluetooth MIDI there, and testers on other machines and devices.
+- **Testing:** everyday use on Linux, Bluetooth MIDI there with other keyboards, and testers on other machines and devices.
 
 **The project format is stable:** songs record their format version, and a saved song using every feature is tested on every build, so songs saved by 1.0 keep opening ([format](docs/project-format.md)).
 
@@ -63,7 +63,7 @@ The app is in `build/Purrlude_artefacts/Release`: `Purrlude.app` on macOS, `Purr
 On Linux, install JUCE's system packages first:
 
 ```sh
-sudo apt-get install ninja-build libasound2-dev libjack-jackd2-dev ladspa-sdk libcurl4-openssl-dev \
+sudo apt-get install ninja-build libasound2-dev libjack-jackd2-dev ladspa-sdk libcurl4-openssl-dev libglib2.0-dev \
   libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
   libxinerama-dev libxrandr-dev libxrender-dev libwebkit2gtk-4.1-dev libglu1-mesa-dev mesa-common-dev
 ```
